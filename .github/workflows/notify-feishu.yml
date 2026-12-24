@@ -1,0 +1,77 @@
+name: iOS SDK 飞书通知
+
+"on":
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.prerelease == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: 发送飞书群消息
+        env:
+          FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
+          FEISHU_BOT_SIGNING_SECRET: ${{ secrets.FEISHU_BOT_SIGNING_SECRET }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import hmac
+          import json
+          import os
+          import time
+          from pathlib import Path
+          from urllib.error import HTTPError, URLError
+          from urllib.request import Request, urlopen
+
+          webhook = os.environ["FEISHU_WEBHOOK_URL"].strip()
+          if not webhook:
+              raise SystemExit("请在仓库的 Actions secrets 中配置 FEISHU_WEBHOOK_URL。")
+
+          if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
+              message = "【SDK 更新】iOS SDK 最新版本\n下载与更新说明：https://github.com/artwl/hw_maxsdk_ios/releases/latest"
+          else:
+              event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+              release = event["release"]
+              version = release["tag_name"]
+              title = (release.get("name") or "").removeprefix(version).lstrip(" -：:")
+              lines = [f"【SDK 更新】iOS {version} 已发布"]
+              if title:
+                  lines.append(title)
+              lines.append(f"下载与更新说明：{release['html_url']}")
+              message = "\n".join(lines)
+
+          payload = {"msg_type": "text", "content": {"text": message}}
+          signing_secret = os.environ["FEISHU_BOT_SIGNING_SECRET"].strip()
+          if signing_secret:
+              timestamp = str(int(time.time()))
+              signing_key = f"{timestamp}\n{signing_secret}".encode("utf-8")
+              signature = hmac.digest(signing_key, b"", "sha256")
+              payload.update(timestamp=timestamp, sign=base64.b64encode(signature).decode("ascii"))
+
+          try:
+              request = Request(
+                  webhook,
+                  data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                  headers={"Content-Type": "application/json; charset=utf-8"},
+                  method="POST",
+              )
+              with urlopen(request, timeout=15) as response:
+                  result = json.load(response)
+              if not isinstance(result, dict):
+                  raise ValueError("Invalid response")
+          except HTTPError as error:
+              raise SystemExit(f"飞书请求失败（HTTP {error.code}）。") from None
+          except (URLError, TimeoutError, ValueError):
+              raise SystemExit("飞书请求失败或响应格式异常，请检查 Webhook。") from None
+
+          code = result.get("code", result.get("StatusCode"))
+          if code != 0:
+              error_code = code if isinstance(code, int) else "未知"
+              raise SystemExit(f"飞书拒绝了消息（错误码 {error_code}）。请检查机器人安全设置。")
+          print("飞书已接受消息。")
+          PY
