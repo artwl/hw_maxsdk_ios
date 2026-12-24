@@ -35,7 +35,8 @@ jobs:
           if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
               message = (
                   "【SDK 更新】iOS SDK 最新版本\n"
-                  "下载与更新说明：https://github.com/artwl/hw_maxsdk_ios/releases/latest"
+                  "下载与更新说明：https://github.com/artwl/hw_maxsdk_ios/releases/latest\n"
+                  "SDK 更新说明：https://hellowd.feishu.cn/docs/doccnJYeYmQzLQK6vtxG2SZC9ce"
               )
           else:
               event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
