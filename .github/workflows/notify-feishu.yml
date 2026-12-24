@@ -33,7 +33,10 @@ jobs:
               raise SystemExit("请在仓库的 Actions secrets 中配置 FEISHU_WEBHOOK_URL。")
 
           if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
-              message = "【SDK 更新】iOS SDK 最新版本\n下载与更新说明：https://github.com/artwl/hw_maxsdk_ios/releases/latest"
+              message = (
+                  "【SDK 更新】iOS SDK 最新版本\n"
+                  "下载与更新说明：https://github.com/artwl/hw_maxsdk_ios/releases/latest"
+              )
           else:
               event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
               release = event["release"]
@@ -42,7 +45,10 @@ jobs:
               lines = [f"【SDK 更新】iOS {version} 已发布"]
               if title:
                   lines.append(title)
-              lines.append(f"下载与更新说明：{release['html_url']}")
+              lines.extend([
+                  f"下载与更新说明：{release['html_url']}",
+                  "SDK 更新说明：https://hellowd.feishu.cn/docs/doccnJYeYmQzLQK6vtxG2SZC9ce",
+              ])
               message = "\n".join(lines)
 
           payload = {"msg_type": "text", "content": {"text": message}}
