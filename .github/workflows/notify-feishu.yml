@@ -35,7 +35,7 @@ jobs:
           if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
               message = (
                   "【SDK 更新】iOS SDK 最新版本\n"
-                  "下载与更新说明：https://github.com/artwl/hw_maxsdk_ios/releases/latest\n"
+                  "下载链接：https://github.com/artwl/hw_maxsdk_ios/releases/latest\n"
                   "SDK 更新说明：https://hellowd.feishu.cn/docs/doccnJYeYmQzLQK6vtxG2SZC9ce"
               )
           else:
@@ -47,7 +47,7 @@ jobs:
               if title:
                   lines.append(title)
               lines.extend([
-                  f"下载与更新说明：{release['html_url']}",
+                  f"下载链接：{release['html_url']}",
                   "SDK 更新说明：https://hellowd.feishu.cn/docs/doccnJYeYmQzLQK6vtxG2SZC9ce",
               ])
               message = "\n".join(lines)
